@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JMP Candidates 2026–27 | Listing Explorer</title>
+<style>
+:root{--ink:#203247;--navy:#17324d;--blue:#226b91;--light:#f2f6f8;--line:#dce5eb;--muted:#607487;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--light);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}main{max-width:1180px;margin:32px auto;padding:0 18px}header,.panel{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:16px;box-shadow:0 5px 16px #17324a0a}h1{color:var(--navy);margin:0 0 8px;font-size:clamp(1.7rem,4vw,2.4rem)}h2{font-size:1.15rem;color:var(--navy);margin:0 0 12px}.muted{color:var(--muted)}.notice{margin-top:14px;padding:12px 14px;background:#fff6df;border-left:4px solid #dda833;border-radius:5px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}.stat{background:#edf4f8;border-radius:10px;padding:14px}.stat b{display:block;color:var(--blue);font-size:1.55rem}.controls{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0}.controls input{padding:10px 12px;border:1px solid #bdcbd5;border-radius:8px;font:inherit;min-width:230px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:760px}th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{position:sticky;top:0;background:#edf3f7;color:var(--navy)}td:first-child{font-weight:650}.count{color:var(--muted);font-size:.9rem}footer{color:var(--muted);padding:10px 2px 30px;font-size:.88rem}@media(max-width:600px){.stats{grid-template-columns:1fr}.controls input{width:100%}}
+</style>
+</head>
+<body><main>
+<header>
+  <h1>Academic Job Market Papers · 2026–27</h1>
+  <p class="muted">A searchable catalog of the candidate, institution, and paper-title information supplied in this repository.</p>
+  <div class="notice"><strong>Scope:</strong> This page is a directory, not an evaluation. It does not score, rank, infer qualifications, or recommend candidates. Institution labels reflect the submitted list and may need standardization. Verify details with official candidate or department pages before relying on them.</div>
+  <div class="stats"><div class="stat"><b id="total">—</b>listed records</div><div class="stat"><b id="institutions">—</b>distinct institution labels</div><div class="stat"><b id="visible">—</b>currently shown</div></div>
+</header>
+<section class="panel">
+  <h2>Browse the listing</h2>
+  <div class="controls"><input id="search" type="search" placeholder="Search name, institution, or paper title" aria-label="Search candidates, universities, and paper titles"></div>
+  <p id="status" class="count" aria-live="polite">Loading repository CSV…</p>
+  <div class="tablewrap"><table><thead><tr><th>Candidate</th><th>University / Department (as listed)</th><th>Job-market paper</th></tr></thead><tbody id="rows"></tbody></table></div>
+</section>
+<footer>Source: <a href="../JMP%20Data%202026-27">repository listing</a> and <a href="../data/jmp_candidates_2026_27.csv">normalized CSV</a>. A leading-letter typo in the supplied Ammu Lavanya title was corrected to “International”; institution wording has been lightly standardized for readability. This listing is not necessarily complete or representative.</footer>
+</main>
+<script>
+const csvUrl = "../data/jmp_candidates_2026_27.csv";
+function parseCSV(text){
+  const rows=[];let row=[],cell="",quoted=false;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i],next=text[i+1];
+    if(ch==='"'&&quoted&&next==='"'){cell+='"';i++;}
+    else if(ch==='"'){quoted=!quoted;}
+    else if(ch===','&&!quoted){row.push(cell);cell="";}
+    else if((ch==='\n'||ch==='\r')&&!quoted){if(ch==='\r'&&next==='\n')i++;row.push(cell);if(row.some(v=>v!==""))rows.push(row);row=[];cell="";}
+    else cell+=ch;
+  }
+  if(cell.length||row.length){row.push(cell);rows.push(row);}
+  const headers=rows.shift();return rows.map(r=>Object.fromEntries(headers.map((h,i)=>[h,r[i]||""])));
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+let records=[];
+function render(){
+ const q=document.getElementById('search').value.trim().toLocaleLowerCase();
+ const filtered=records.filter(r=>`${r.candidate_name} ${r.university} ${r.jmp_title}`.toLocaleLowerCase().includes(q));
+ document.getElementById('visible').textContent=filtered.length;
+ document.getElementById('status').textContent=`Showing ${filtered.length} of ${records.length} records`;
+ document.getElementById('rows').innerHTML=filtered.map(r=>`<tr><td>${esc(r.candidate_name)}</td><td>${esc(r.university)}</td><td>${esc(r.jmp_title)}</td></tr>`).join('');
+}
+document.getElementById('search').addEventListener('input',render);
+fetch(csvUrl).then(r=>{if(!r.ok)throw new Error(`CSV request failed (${r.status})`);return r.text();}).then(text=>{
+ records=parseCSV(text.replace(/^\uFEFF/,''));
+ document.getElementById('total').textContent=records.length;
+ document.getElementById('institutions').textContent=new Set(records.map(r=>r.university)).size;
+ render();
+}).catch(err=>{
+ document.getElementById('status').textContent='Could not load the CSV. Serve this repository with GitHub Pages or a local web server (for example: python -m http.server).';
+ console.error(err);
+});
+</script>
+</body></html>
